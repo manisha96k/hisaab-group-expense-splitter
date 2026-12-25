@@ -5,7 +5,7 @@ from tkinter import messagebox, ttk
 
 from balances import get_balances, get_settle_up
 from expenses import add_expense, get_expenses
-from groups import get_all_groups, get_group_members
+from groups import add_member, add_member_to_group, create_group, get_all_groups, get_group_members
 from reports import (
     biggest_expenses,
     member_paid_and_share,
@@ -14,6 +14,7 @@ from reports import (
     total_spending,
 )
 from settlements import record_settlement
+from db import get_connection
 
 
 class HisaabApp(tk.Tk):
@@ -25,6 +26,7 @@ class HisaabApp(tk.Tk):
         self.configure(bg="#f3f6f8")
         self.groups = []
         self.member_lookup = {}
+        self.all_members = []
         self._build_ui()
         self._load_groups()
 
@@ -43,6 +45,7 @@ class HisaabApp(tk.Tk):
         self.group_box.pack(side="left", padx=(8, 10))
         self.group_box.bind("<<ComboboxSelected>>", self._refresh)
         ttk.Button(toolbar, text="Refresh", command=self._refresh).pack(side="left")
+        ttk.Button(toolbar, text="Manage members / groups", command=self._open_manage_window).pack(side="left", padx=8)
         self.total_label = ttk.Label(toolbar, text="Total spending: ₹0.00", font=("Segoe UI", 10, "bold"))
         self.total_label.pack(side="right")
 
@@ -122,6 +125,88 @@ class HisaabApp(tk.Tk):
     def _selected_group_id(self):
         index = self.group_box.current()
         return self.groups[index]["group_id"] if 0 <= index < len(self.groups) else None
+
+    def _open_manage_window(self):
+        window = tk.Toplevel(self)
+        window.title("Manage members and groups")
+        window.geometry("520x410")
+        window.transient(self)
+        body = ttk.Frame(window, padding=16)
+        body.pack(fill="both", expand=True)
+
+        member_box = ttk.LabelFrame(body, text="Add member", padding=10)
+        member_box.pack(fill="x", pady=(0, 12))
+        name_var, phone_var = tk.StringVar(), tk.StringVar()
+        ttk.Label(member_box, text="Name").grid(row=0, column=0, sticky="w")
+        ttk.Entry(member_box, textvariable=name_var, width=24).grid(row=1, column=0, padx=(0, 10), sticky="ew")
+        ttk.Label(member_box, text="10-digit phone").grid(row=0, column=1, sticky="w")
+        ttk.Entry(member_box, textvariable=phone_var, width=18).grid(row=1, column=1, padx=(0, 10), sticky="ew")
+
+        group_box = ttk.LabelFrame(body, text="Create group", padding=10)
+        group_box.pack(fill="x", pady=(0, 12))
+        group_name_var = tk.StringVar()
+        ttk.Label(group_box, text="Group name").pack(side="left")
+        ttk.Entry(group_box, textvariable=group_name_var, width=28).pack(side="left", padx=8)
+
+        add_box = ttk.LabelFrame(body, text="Add member to selected group", padding=10)
+        add_box.pack(fill="x")
+        self.manage_member_var = tk.StringVar()
+        self.manage_member_box = ttk.Combobox(add_box, textvariable=self.manage_member_var, state="readonly", width=24)
+        self.manage_member_box.pack(side="left", padx=(0, 10))
+
+        def reload_members():
+            connection = get_connection()
+            cursor = connection.cursor(dictionary=True)
+            try:
+                cursor.execute("SELECT member_id, member_name, phone FROM members ORDER BY member_name")
+                self.all_members = cursor.fetchall()
+            finally:
+                cursor.close()
+                connection.close()
+            self.manage_member_box["values"] = [f"{m['member_name']} ({m['phone']})" for m in self.all_members]
+            if self.all_members:
+                self.manage_member_box.current(0)
+
+        def save_member():
+            try:
+                add_member(name_var.get(), phone_var.get())
+                reload_members()
+                name_var.set("")
+                phone_var.set("")
+                messagebox.showinfo("Member added", "Member saved.", parent=window)
+            except Exception as exc:
+                messagebox.showerror("Could not add member", str(exc), parent=window)
+
+        def save_group():
+            try:
+                group_id = create_group(group_name_var.get())
+                self._load_groups()
+                self.group_box.set(next(g["group_name"] for g in self.groups if g["group_id"] == group_id))
+                group_name_var.set("")
+                messagebox.showinfo("Group created", "Group saved. Add members below.", parent=window)
+            except Exception as exc:
+                messagebox.showerror("Could not create group", str(exc), parent=window)
+
+        def add_selected_member():
+            group_id = self._selected_group_id()
+            index = self.manage_member_box.current()
+            if group_id is None or not (0 <= index < len(self.all_members)):
+                messagebox.showwarning("Choose items", "Choose a group and member.", parent=window)
+                return
+            try:
+                add_member_to_group(group_id, self.all_members[index]["member_id"])
+                self._refresh()
+                messagebox.showinfo("Member added to group", "Group membership saved.", parent=window)
+            except Exception as exc:
+                messagebox.showerror("Could not add to group", str(exc), parent=window)
+
+        ttk.Button(member_box, text="Add member", command=save_member).grid(row=1, column=2)
+        ttk.Button(group_box, text="Create group", command=save_group).pack(side="left")
+        ttk.Button(add_box, text="Add to selected group", command=add_selected_member).pack(side="left")
+        try:
+            reload_members()
+        except Exception as exc:
+            messagebox.showerror("Could not load members", str(exc), parent=window)
 
     def _load_groups(self):
         try:
