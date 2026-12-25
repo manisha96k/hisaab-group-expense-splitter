@@ -6,7 +6,14 @@ from tkinter import messagebox, ttk
 from balances import get_balances, get_settle_up
 from expenses import add_expense, get_expenses
 from groups import get_all_groups, get_group_members
-from reports import total_spending
+from reports import (
+    biggest_expenses,
+    member_paid_and_share,
+    spending_by_category,
+    spending_by_day,
+    total_spending,
+)
+from settlements import record_settlement
 
 
 class HisaabApp(tk.Tk):
@@ -43,10 +50,13 @@ class HisaabApp(tk.Tk):
         self.tabs.pack(fill="both", expand=True)
         self.expense_tab = ttk.Frame(self.tabs, padding=14)
         self.balance_tab = ttk.Frame(self.tabs, padding=14)
+        self.report_tab = ttk.Frame(self.tabs, padding=14)
         self.tabs.add(self.expense_tab, text="Expenses")
         self.tabs.add(self.balance_tab, text="Balances & Settle-up")
+        self.tabs.add(self.report_tab, text="Reports")
         self._build_expense_tab()
         self._build_balance_tab()
+        self._build_report_tab()
         self.status = ttk.Label(main, text="Ready", anchor="w")
         self.status.pack(fill="x", pady=(10, 0))
 
@@ -99,6 +109,15 @@ class HisaabApp(tk.Tk):
         settle_frame.pack(fill="x", pady=(14, 0))
         self.settle_list = tk.Listbox(settle_frame, height=6, font=("Segoe UI", 10))
         self.settle_list.pack(fill="x")
+        ttk.Button(settle_frame, text="Record selected payment", command=self._record_selected_payment).pack(anchor="e", pady=(8, 0))
+        self.current_settlements = []
+
+    def _build_report_tab(self):
+        toolbar = ttk.Frame(self.report_tab)
+        toolbar.pack(fill="x", pady=(0, 10))
+        ttk.Button(toolbar, text="Refresh reports", command=self._refresh_reports).pack(side="left")
+        self.report_text = tk.Text(self.report_tab, wrap="word", height=22, font=("Segoe UI", 10), state="disabled")
+        self.report_text.pack(fill="both", expand=True)
 
     def _selected_group_id(self):
         index = self.group_box.current()
@@ -140,16 +159,61 @@ class HisaabApp(tk.Tk):
             for row in balances:
                 self.balance_tree.insert("", "end", values=(row["member_name"], f'{row["paid"]:.2f}', f'{row["share"]:.2f}', f'{row["balance"]:+.2f}'))
             self.settle_list.delete(0, tk.END)
-            settlements = get_settle_up(group_id)
-            if settlements:
-                for payment in settlements:
+            self.current_settlements = get_settle_up(group_id)
+            if self.current_settlements:
+                for payment in self.current_settlements:
                     self.settle_list.insert(tk.END, f'{payment["from_name"]} pays {payment["to_name"]} ₹{payment["amount"]:.2f}')
             else:
                 self.settle_list.insert(tk.END, "Everyone is settled.")
             self.total_label.configure(text=f"Total spending: ₹{total_spending(group_id):.2f}")
+            self._refresh_reports()
             self.status.configure(text=f"Loaded {len(members)} group members.")
         except Exception as exc:
             messagebox.showerror("Could not refresh", str(exc))
+
+    def _refresh_reports(self):
+        group_id = self._selected_group_id()
+        if group_id is None:
+            return
+        try:
+            lines = [f"Total spending: ₹{total_spending(group_id):.2f}", "", "Spending by category:"]
+            categories = spending_by_category(group_id)
+            lines.extend([f"  {row['category']}: ₹{row['total']:.2f}" for row in categories] or ["  No expenses yet."])
+            lines.extend(["", "Member paid and share:"])
+            for row in member_paid_and_share(group_id):
+                lines.append(f"  {row['member_name']}: paid ₹{row['paid']:.2f}, share ₹{row['share']:.2f}")
+            lines.extend(["", "Three biggest expenses:"])
+            for row in biggest_expenses(group_id):
+                lines.append(f"  {row['expense_date']} | {row['title']} | ₹{row['amount']:.2f} | paid by {row['paid_by']}")
+            if not biggest_expenses(group_id):
+                lines.append("  No expenses yet.")
+            lines.extend(["", "Spending by day:"])
+            for row in spending_by_day(group_id):
+                lines.append(f"  {row['expense_date']}: ₹{row['total']:.2f}")
+            self.report_text.configure(state="normal")
+            self.report_text.delete("1.0", tk.END)
+            self.report_text.insert("1.0", "\n".join(lines))
+            self.report_text.configure(state="disabled")
+        except Exception as exc:
+            messagebox.showerror("Could not load reports", str(exc))
+
+    def _record_selected_payment(self):
+        selection = self.settle_list.curselection()
+        if not selection or selection[0] >= len(self.current_settlements):
+            messagebox.showinfo("Select payment", "Select a suggested payment first.")
+            return
+        payment = self.current_settlements[selection[0]]
+        try:
+            settlement_id = record_settlement(
+                self._selected_group_id(),
+                payment["from"],
+                payment["to"],
+                payment["amount"],
+            )
+            messagebox.showinfo("Payment recorded", f"Settlement #{settlement_id} recorded.")
+            self._refresh()
+        except Exception as exc:
+            messagebox.showerror("Could not record payment", str(exc))
 
     def _save_expense(self):
         group_id = self._selected_group_id()
