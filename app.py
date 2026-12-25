@@ -58,12 +58,14 @@ class HisaabApp(tk.Tk):
         self.amount_var = tk.StringVar()
         self.payer_var = tk.StringVar()
         self.split_var = tk.StringVar(value="equal")
+        self.split_data_var = tk.StringVar()
         fields = [
             ("Title", ttk.Entry(form, textvariable=self.title_var, width=24)),
             ("Category", ttk.Combobox(form, textvariable=self.category_var, values=["Food", "Travel", "Stay", "Shopping", "Other"], state="readonly", width=15)),
             ("Amount ₹", ttk.Entry(form, textvariable=self.amount_var, width=14)),
             ("Paid by", ttk.Combobox(form, textvariable=self.payer_var, state="readonly", width=18)),
             ("Split", ttk.Combobox(form, textvariable=self.split_var, values=["equal", "exact", "percent"], state="readonly", width=12)),
+            ("Amounts / %", ttk.Entry(form, textvariable=self.split_data_var, width=26)),
         ]
         for index, (label, widget) in enumerate(fields):
             column = index % 3
@@ -71,7 +73,8 @@ class HisaabApp(tk.Tk):
             ttk.Label(form, text=label).grid(row=row, column=column, sticky="w", padx=5, pady=(3, 0))
             widget.grid(row=row + 1, column=column, sticky="ew", padx=5, pady=(0, 7))
             form.columnconfigure(column, weight=1)
-        ttk.Button(form, text="Save expense", command=self._save_expense).grid(row=2, column=2, sticky="e", padx=5, pady=5)
+        ttk.Label(form, text="Exact/percent: enter one comma-separated value per member, in member order.").grid(row=4, column=0, columnspan=2, sticky="w", padx=5)
+        ttk.Button(form, text="Save expense", command=self._save_expense).grid(row=4, column=2, sticky="e", padx=5, pady=5)
 
         table_frame = ttk.LabelFrame(self.expense_tab, text="Expense history", padding=8)
         table_frame.pack(fill="both", expand=True, pady=(14, 0))
@@ -156,22 +159,27 @@ class HisaabApp(tk.Tk):
             return
         split_type = self.split_var.get()
         members = list(self.member_lookup.values())
-        if split_type != "equal":
-            messagebox.showinfo("Split details", "The current screen saves equal splits. Exact and percentage splits are available through the Python functions.")
-            return
         try:
+            if split_type == "equal":
+                split_data = members
+            else:
+                raw_values = [value.strip() for value in self.split_data_var.get().split(",") if value.strip()]
+                if len(raw_values) != len(members):
+                    raise ValueError(f"Enter exactly {len(members)} values in this order: {', '.join(self.member_lookup)}")
+                split_data = dict(zip(members, raw_values))
             expense_id = add_expense(
                 group_id,
                 payer_id,
                 self.title_var.get(),
                 self.category_var.get(),
                 self.amount_var.get(),
-                "equal",
-                members,
+                split_type,
+                split_data,
             )
             messagebox.showinfo("Saved", f"Expense #{expense_id} saved.")
             self.title_var.set("")
             self.amount_var.set("")
+            self.split_data_var.set("")
             self._refresh()
         except Exception as exc:
             messagebox.showerror("Could not save expense", str(exc))
