@@ -37,8 +37,8 @@ class HisaabApp(tk.Frame):
         self.master = master
         self.user = user
         master.title("HISAAB | Dashboard")
-        master.geometry("1100x720")
-        master.minsize(900, 600)
+        master.geometry("800x600")
+        master.minsize(800, 600)
         master.configure(bg=BG)
         self._setup_theme()
         self.pack(fill="both", expand=True)
