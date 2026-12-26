@@ -10,6 +10,8 @@ A Python and MySQL project for recording group expenses, splitting them fairly, 
 - Group balance and settle-up calculations
 - Settlement records
 - Spending summary reports
+- Username registration and login with salted password hashes
+- Tkinter dashboard for expenses, balances, reports, and member/group management
 
 ## Requirements
 
@@ -47,9 +49,19 @@ A Python and MySQL project for recording group expenses, splitting them fairly, 
    python seed_data.py
    ```
 
+6. Start the app and create an account from the login screen:
+
+   ```powershell
+   python app.py
+   ```
+
+   Choose **Create a new account**, register a username and password, then log in. The database schema creates the `users` table along with the expense tables.
+
 ## Main Python modules
 
 - `db.py`: MySQL connection and query helpers
+- `auth.py`: account registration and login
+- `app.py`: Tkinter login, dashboard, and screens
 - `seed_data.py`: creates the Goa Trip demo data
 - `splitting.py`: equal, exact, and percentage split calculations
 - `expenses.py`: records expenses and reads expense shares
