@@ -18,13 +18,17 @@ from db import get_connection
 from auth import authenticate_user, register_user
 
 
-BG = "#101426"
+BG = "#F3F4F6"
 SIDEBAR = "#171D35"
-CARD = "#202945"
+CARD = "#FFFFFF"
 PURPLE = "#8067F7"
-TEXT = "#FFFFFF"
+TEXT = "#1F2937"
 MUTED = "#AAB3CC"
-GREEN = "#35C99A"
+GREEN = "#35A982"
+LOGIN_BG = "#090D1A"
+LOGIN_CARD = "#17213D"
+LOGIN_INPUT = "#303B5A"
+LOGIN_PURPLE = "#8067F7"
 
 
 class HisaabApp(tk.Frame):
@@ -33,8 +37,8 @@ class HisaabApp(tk.Frame):
         self.master = master
         self.user = user
         master.title("HISAAB | Dashboard")
-        master.geometry("900x620")
-        master.minsize(800, 540)
+        master.geometry("1100x720")
+        master.minsize(900, 600)
         master.configure(bg=BG)
         self._setup_theme()
         self.pack(fill="both", expand=True)
@@ -49,11 +53,11 @@ class HisaabApp(tk.Frame):
         style.theme_use("clam")
         style.configure("TFrame", background=BG)
         style.configure("TLabel", background=BG, foreground=TEXT, font=("Segoe UI", 10))
-        style.configure("TLabelframe", background=CARD, foreground=TEXT, bordercolor="#34405f")
-        style.configure("TLabelframe.Label", background=CARD, foreground="#c9c1ff", font=("Segoe UI", 10, "bold"))
-        style.configure("TButton", background=PURPLE, foreground=TEXT, padding=(10, 7), borderwidth=0, font=("Segoe UI", 9, "bold"))
-        style.map("TButton", background=[("active", "#6e56e8")])
-        style.configure("TCombobox", fieldbackground="#303B5A", background="#303B5A", foreground=TEXT, arrowcolor=TEXT)
+        style.configure("TLabelframe", background=CARD, foreground=TEXT, bordercolor="#D1D5DB")
+        style.configure("TLabelframe.Label", background=CARD, foreground=TEXT, font=("Segoe UI", 10, "bold"))
+        style.configure("TButton", background="#E5E7EB", foreground=TEXT, padding=(10, 7), borderwidth=0, font=("Segoe UI", 9))
+        style.map("TButton", background=[("active", "#D1D5DB")])
+        style.configure("TCombobox", fieldbackground=CARD, background="#E5E7EB", foreground=TEXT, arrowcolor=TEXT)
         style.configure("TNotebook", background=BG, borderwidth=0)
         style.configure("TNotebook.Tab", background=SIDEBAR, foreground=MUTED, padding=(16, 9), font=("Segoe UI", 9, "bold"))
         style.map("TNotebook.Tab", background=[("selected", PURPLE)], foreground=[("selected", TEXT)])
@@ -91,7 +95,6 @@ class HisaabApp(tk.Frame):
         self.total_label.pack(side="right")
 
         self.summary = tk.Frame(main, bg=BG)
-        self.summary.pack(fill="x", pady=(0, 14))
         self.member_summary = self._summary_card(self.summary, "GROUP MEMBERS", "0", PURPLE)
         self.expense_summary = self._summary_card(self.summary, "EXPENSES", "0", GREEN)
         self.balance_summary = self._summary_card(self.summary, "GROUP SPENDING", "₹0.00", "#F0B35A")
@@ -112,7 +115,7 @@ class HisaabApp(tk.Frame):
 
     @staticmethod
     def _summary_card(parent, title, value, accent):
-        card = tk.Frame(parent, bg=CARD, padx=16, pady=10, highlightthickness=1, highlightbackground="#2c3857")
+        card = tk.Frame(parent, bg=CARD, padx=16, pady=10, highlightthickness=1, highlightbackground="#D1D5DB")
         card.pack(side="left", fill="x", expand=True, padx=(0, 10))
         tk.Label(card, text=title, bg=CARD, fg=MUTED, font=("Segoe UI", 8, "bold")).pack(anchor="w")
         output = tk.Label(card, text=value, bg=CARD, fg=accent, font=("Segoe UI", 17, "bold"))
@@ -406,26 +409,26 @@ class LoginWindow:
         root.title("HISAAB | Login")
         root.geometry("520x680")
         root.resizable(False, False)
-        root.configure(bg=BG)
+        root.configure(bg=LOGIN_BG)
         self.username_var = tk.StringVar()
         self.password_var = tk.StringVar()
 
-        card = tk.Frame(root, bg=CARD, padx=34, pady=30)
+        card = tk.Frame(root, bg=LOGIN_CARD, padx=34, pady=30)
         card.place(relx=0.5, rely=0.5, anchor="center", width=410, height=520)
-        tk.Label(card, text="✦ HISAAB", bg=CARD, fg=TEXT, font=("Segoe UI", 27, "bold")).pack(pady=(12, 4))
-        tk.Label(card, text="GROUP EXPENSE MANAGER", bg=CARD, fg=MUTED, font=("Segoe UI", 9, "bold")).pack(pady=(0, 24))
-        tk.Label(card, text="Welcome back", bg=CARD, fg=TEXT, font=("Segoe UI", 19, "bold")).pack(anchor="w")
-        tk.Label(card, text="Login to open your dashboard", bg=CARD, fg=MUTED).pack(anchor="w", pady=(5, 20))
+        tk.Label(card, text="✦ HISAAB", bg=LOGIN_CARD, fg="#FFFFFF", font=("Segoe UI", 27, "bold")).pack(pady=(12, 4))
+        tk.Label(card, text="GROUP EXPENSE MANAGER", bg=LOGIN_CARD, fg="#AAB3CC", font=("Segoe UI", 9, "bold")).pack(pady=(0, 24))
+        tk.Label(card, text="Welcome back", bg=LOGIN_CARD, fg="#FFFFFF", font=("Segoe UI", 19, "bold")).pack(anchor="w")
+        tk.Label(card, text="Login to open your dashboard", bg=LOGIN_CARD, fg="#AAB3CC").pack(anchor="w", pady=(5, 20))
         self._field(card, "Username", self.username_var)
         self._field(card, "Password", self.password_var, hidden=True)
-        tk.Button(card, text="LOGIN", command=self.login, bg=PURPLE, fg=TEXT, relief="flat", font=("Segoe UI", 11, "bold"), pady=11, cursor="hand2").pack(fill="x", pady=(24, 10))
-        tk.Button(card, text="Create a new account", command=self.open_register, bg=CARD, fg="#B9AEFF", relief="flat", font=("Segoe UI", 10, "bold"), cursor="hand2").pack()
-        tk.Label(card, text="Secure • Simple • Shared expenses", bg=CARD, fg=MUTED, font=("Segoe UI", 8)).pack(side="bottom", pady=8)
+        tk.Button(card, text="LOGIN", command=self.login, bg=LOGIN_PURPLE, fg="#FFFFFF", relief="flat", font=("Segoe UI", 11, "bold"), pady=11, cursor="hand2").pack(fill="x", pady=(24, 10))
+        tk.Button(card, text="Create a new account", command=self.open_register, bg=LOGIN_CARD, fg="#B9AEFF", relief="flat", font=("Segoe UI", 10, "bold"), cursor="hand2").pack()
+        tk.Label(card, text="Secure • Simple • Shared expenses", bg=LOGIN_CARD, fg="#AAB3CC", font=("Segoe UI", 8)).pack(side="bottom", pady=8)
 
     @staticmethod
     def _field(parent, label, variable, hidden=False):
-        tk.Label(parent, text=label, bg=CARD, fg=TEXT, font=("Segoe UI", 10)).pack(anchor="w", pady=(7, 5))
-        tk.Entry(parent, textvariable=variable, show="*" if hidden else "", bg="#303B5A", fg=TEXT, insertbackground=TEXT, relief="flat", font=("Segoe UI", 11)).pack(fill="x", ipady=9)
+        tk.Label(parent, text=label, bg=LOGIN_CARD, fg="#FFFFFF", font=("Segoe UI", 10)).pack(anchor="w", pady=(7, 5))
+        tk.Entry(parent, textvariable=variable, show="*" if hidden else "", bg=LOGIN_INPUT, fg="#FFFFFF", insertbackground="#FFFFFF", relief="flat", font=("Segoe UI", 11)).pack(fill="x", ipady=9)
 
     def login(self):
         username, password = self.username_var.get().strip(), self.password_var.get()
@@ -447,10 +450,10 @@ class LoginWindow:
         window = tk.Toplevel(self.root)
         window.title("Create Hisaab account")
         window.geometry("400x390")
-        window.configure(bg=CARD)
+        window.configure(bg=LOGIN_CARD)
         window.transient(self.root)
         window.grab_set()
-        tk.Label(window, text="CREATE ACCOUNT", bg=CARD, fg=TEXT, font=("Segoe UI", 19, "bold")).pack(pady=(24, 16))
+        tk.Label(window, text="CREATE ACCOUNT", bg=LOGIN_CARD, fg="#FFFFFF", font=("Segoe UI", 19, "bold")).pack(pady=(24, 16))
         username_var, password_var, confirm_var = tk.StringVar(), tk.StringVar(), tk.StringVar()
         self._field(window, "Username", username_var)
         self._field(window, "Password (8+ characters)", password_var, hidden=True)
@@ -469,7 +472,7 @@ class LoginWindow:
             except Exception as exc:
                 messagebox.showerror("Register error", str(exc), parent=window)
 
-        tk.Button(window, text="CREATE ACCOUNT", command=submit, bg=PURPLE, fg=TEXT, relief="flat", font=("Segoe UI", 10, "bold"), pady=10).pack(fill="x", padx=34, pady=18)
+        tk.Button(window, text="CREATE ACCOUNT", command=submit, bg=LOGIN_PURPLE, fg="#FFFFFF", relief="flat", font=("Segoe UI", 10, "bold"), pady=10).pack(fill="x", padx=34, pady=18)
 
 
 if __name__ == "__main__":
