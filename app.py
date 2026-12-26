@@ -15,26 +15,49 @@ from reports import (
 )
 from settlements import record_settlement
 from db import get_connection
+from auth import authenticate_user, register_user
 
 
-class HisaabApp(tk.Tk):
-    def __init__(self):
-        super().__init__()
-        self.title("Hisaab - Group Expense Splitter")
-        self.geometry("980x680")
-        self.minsize(820, 560)
-        self.configure(bg="#f3f6f8")
+BG = "#101426"
+SIDEBAR = "#171D35"
+CARD = "#202945"
+PURPLE = "#8067F7"
+TEXT = "#FFFFFF"
+MUTED = "#AAB3CC"
+GREEN = "#35C99A"
+
+
+class HisaabApp(tk.Frame):
+    def __init__(self, master, user):
+        super().__init__(master, bg=BG)
+        self.master = master
+        self.user = user
+        master.title("HISAAB | Dashboard")
+        master.geometry("1120x760")
+        master.minsize(900, 620)
+        master.configure(bg=BG)
+        self.pack(fill="both", expand=True)
         self.groups = []
         self.member_lookup = {}
         self.all_members = []
         self._build_ui()
         self._load_groups()
 
+    def logout(self):
+        self.destroy()
+        for child in self.master.winfo_children():
+            child.destroy()
+        LoginWindow(self.master)
+
     def _build_ui(self):
-        header = tk.Frame(self, bg="#17324d", padx=22, pady=15)
+        header = tk.Frame(self, bg=SIDEBAR, padx=22, pady=14)
         header.pack(fill="x")
-        tk.Label(header, text="Hisaab", bg="#17324d", fg="white", font=("Segoe UI", 22, "bold")).pack(anchor="w")
-        tk.Label(header, text="Group expense splitter", bg="#17324d", fg="#d5e4f2", font=("Segoe UI", 10)).pack(anchor="w")
+        title_row = tk.Frame(header, bg=SIDEBAR)
+        title_row.pack(fill="x")
+        tk.Label(title_row, text="✦ HISAAB", bg=SIDEBAR, fg=TEXT, font=("Segoe UI", 22, "bold")).pack(side="left")
+        tk.Label(title_row, text=f"Welcome, {self.user['username']}", bg=SIDEBAR, fg=MUTED, font=("Segoe UI", 10)).pack(side="right", padx=12)
+        ttk.Button(title_row, text="Logout", command=self.logout).pack(side="right")
+        tk.Label(header, text="GROUP EXPENSE DASHBOARD", bg=SIDEBAR, fg=MUTED, font=("Segoe UI", 9, "bold")).pack(anchor="w")
 
         main = ttk.Frame(self, padding=18)
         main.pack(fill="both", expand=True)
@@ -62,6 +85,12 @@ class HisaabApp(tk.Tk):
         self._build_report_tab()
         self.status = ttk.Label(main, text="Ready", anchor="w")
         self.status.pack(fill="x", pady=(10, 0))
+
+    def logout(self):
+        self.destroy()
+        for child in self.master.winfo_children():
+            child.destroy()
+        LoginWindow(self.master)
 
     def _build_expense_tab(self):
         form = ttk.LabelFrame(self.expense_tab, text="Add expense", padding=12)
@@ -181,6 +210,7 @@ class HisaabApp(tk.Tk):
             try:
                 group_id = create_group(group_name_var.get())
                 self._load_groups()
+
                 self.group_box.set(next(g["group_name"] for g in self.groups if g["group_id"] == group_id))
                 group_name_var.set("")
                 messagebox.showinfo("Group created", "Group saved. Add members below.", parent=window)
@@ -334,5 +364,81 @@ class HisaabApp(tk.Tk):
             messagebox.showerror("Could not save expense", str(exc))
 
 
+class LoginWindow:
+    def __init__(self, root):
+        self.root = root
+        root.title("HISAAB | Login")
+        root.geometry("520x680")
+        root.resizable(False, False)
+        root.configure(bg=BG)
+        self.username_var = tk.StringVar()
+        self.password_var = tk.StringVar()
+
+        card = tk.Frame(root, bg=CARD, padx=34, pady=30)
+        card.place(relx=0.5, rely=0.5, anchor="center", width=410, height=520)
+        tk.Label(card, text="✦ HISAAB", bg=CARD, fg=TEXT, font=("Segoe UI", 27, "bold")).pack(pady=(12, 4))
+        tk.Label(card, text="GROUP EXPENSE MANAGER", bg=CARD, fg=MUTED, font=("Segoe UI", 9, "bold")).pack(pady=(0, 24))
+        tk.Label(card, text="Welcome back", bg=CARD, fg=TEXT, font=("Segoe UI", 19, "bold")).pack(anchor="w")
+        tk.Label(card, text="Login to open your dashboard", bg=CARD, fg=MUTED).pack(anchor="w", pady=(5, 20))
+        self._field(card, "Username", self.username_var)
+        self._field(card, "Password", self.password_var, hidden=True)
+        tk.Button(card, text="LOGIN", command=self.login, bg=PURPLE, fg=TEXT, relief="flat", font=("Segoe UI", 11, "bold"), pady=11, cursor="hand2").pack(fill="x", pady=(24, 10))
+        tk.Button(card, text="Create a new account", command=self.open_register, bg=CARD, fg="#B9AEFF", relief="flat", font=("Segoe UI", 10, "bold"), cursor="hand2").pack()
+        tk.Label(card, text="Secure • Simple • Shared expenses", bg=CARD, fg=MUTED, font=("Segoe UI", 8)).pack(side="bottom", pady=8)
+
+    @staticmethod
+    def _field(parent, label, variable, hidden=False):
+        tk.Label(parent, text=label, bg=CARD, fg=TEXT, font=("Segoe UI", 10)).pack(anchor="w", pady=(7, 5))
+        tk.Entry(parent, textvariable=variable, show="*" if hidden else "", bg="#303B5A", fg=TEXT, insertbackground=TEXT, relief="flat", font=("Segoe UI", 11)).pack(fill="x", ipady=9)
+
+    def login(self):
+        username, password = self.username_var.get().strip(), self.password_var.get()
+        if not username or not password:
+            messagebox.showwarning("Login", "Username आणि password भरा.")
+            return
+        try:
+            user = authenticate_user(username, password)
+            if not user:
+                messagebox.showerror("Login failed", "Username किंवा password चुकीचा आहे.")
+                return
+            for child in self.root.winfo_children():
+                child.destroy()
+            HisaabApp(self.root, user)
+        except Exception as exc:
+            messagebox.showerror("Login error", str(exc))
+
+    def open_register(self):
+        window = tk.Toplevel(self.root)
+        window.title("Create Hisaab account")
+        window.geometry("400x390")
+        window.configure(bg=CARD)
+        window.transient(self.root)
+        window.grab_set()
+        tk.Label(window, text="CREATE ACCOUNT", bg=CARD, fg=TEXT, font=("Segoe UI", 19, "bold")).pack(pady=(24, 16))
+        username_var, password_var, confirm_var = tk.StringVar(), tk.StringVar(), tk.StringVar()
+        self._field(window, "Username", username_var)
+        self._field(window, "Password (8+ characters)", password_var, hidden=True)
+        self._field(window, "Confirm password", confirm_var, hidden=True)
+
+        def submit():
+            if password_var.get() != confirm_var.get():
+                messagebox.showwarning("Register", "Passwords match होत नाहीत.", parent=window)
+                return
+            try:
+                register_user(username_var.get(), password_var.get())
+                messagebox.showinfo("Account created", "Account तयार झाला. आता login करा.", parent=window)
+                self.username_var.set(username_var.get().strip())
+                self.password_var.set("")
+                window.destroy()
+            except Exception as exc:
+                messagebox.showerror("Register error", str(exc), parent=window)
+
+        tk.Button(window, text="CREATE ACCOUNT", command=submit, bg=PURPLE, fg=TEXT, relief="flat", font=("Segoe UI", 10, "bold"), pady=10).pack(fill="x", padx=34, pady=18)
+
+
 if __name__ == "__main__":
-    HisaabApp().mainloop()
+    root = tk.Tk()
+    LoginWindow(root)
+    root.mainloop()
+
+
