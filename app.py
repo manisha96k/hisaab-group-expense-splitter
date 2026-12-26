@@ -37,8 +37,8 @@ class HisaabApp(tk.Frame):
         self.master = master
         self.user = user
         master.title("HISAAB | Dashboard")
-        master.geometry("800x600")
-        master.minsize(800, 600)
+        master.geometry("1100x720")
+        master.minsize(900, 600)
         master.configure(bg=BG)
         self._setup_theme()
         self.pack(fill="both", expand=True)
@@ -107,6 +107,7 @@ class HisaabApp(tk.Frame):
         self.tabs.add(self.expense_tab, text="Expenses")
         self.tabs.add(self.balance_tab, text="Balances & Settle-up")
         self.tabs.add(self.report_tab, text="Reports")
+        self.tabs.select(self.balance_tab)
         self._build_expense_tab()
         self._build_balance_tab()
         self._build_report_tab()
