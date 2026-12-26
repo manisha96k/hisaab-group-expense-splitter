@@ -33,15 +33,33 @@ class HisaabApp(tk.Frame):
         self.master = master
         self.user = user
         master.title("HISAAB | Dashboard")
-        master.geometry("1120x760")
-        master.minsize(900, 620)
+        master.geometry("900x620")
+        master.minsize(800, 540)
         master.configure(bg=BG)
+        self._setup_theme()
         self.pack(fill="both", expand=True)
         self.groups = []
         self.member_lookup = {}
         self.all_members = []
         self._build_ui()
         self._load_groups()
+
+    def _setup_theme(self):
+        style = ttk.Style(self.master)
+        style.theme_use("clam")
+        style.configure("TFrame", background=BG)
+        style.configure("TLabel", background=BG, foreground=TEXT, font=("Segoe UI", 10))
+        style.configure("TLabelframe", background=CARD, foreground=TEXT, bordercolor="#34405f")
+        style.configure("TLabelframe.Label", background=CARD, foreground="#c9c1ff", font=("Segoe UI", 10, "bold"))
+        style.configure("TButton", background=PURPLE, foreground=TEXT, padding=(10, 7), borderwidth=0, font=("Segoe UI", 9, "bold"))
+        style.map("TButton", background=[("active", "#6e56e8")])
+        style.configure("TCombobox", fieldbackground="#303B5A", background="#303B5A", foreground=TEXT, arrowcolor=TEXT)
+        style.configure("TNotebook", background=BG, borderwidth=0)
+        style.configure("TNotebook.Tab", background=SIDEBAR, foreground=MUTED, padding=(16, 9), font=("Segoe UI", 9, "bold"))
+        style.map("TNotebook.Tab", background=[("selected", PURPLE)], foreground=[("selected", TEXT)])
+        style.configure("Treeview", background=CARD, fieldbackground=CARD, foreground=TEXT, rowheight=30, borderwidth=0)
+        style.configure("Treeview.Heading", background=SIDEBAR, foreground=TEXT, padding=8, font=("Segoe UI", 9, "bold"))
+        style.map("Treeview", background=[("selected", PURPLE)], foreground=[("selected", TEXT)])
 
     def logout(self):
         self.destroy()
@@ -72,6 +90,12 @@ class HisaabApp(tk.Frame):
         self.total_label = ttk.Label(toolbar, text="Total spending: ₹0.00", font=("Segoe UI", 10, "bold"))
         self.total_label.pack(side="right")
 
+        self.summary = tk.Frame(main, bg=BG)
+        self.summary.pack(fill="x", pady=(0, 14))
+        self.member_summary = self._summary_card(self.summary, "GROUP MEMBERS", "0", PURPLE)
+        self.expense_summary = self._summary_card(self.summary, "EXPENSES", "0", GREEN)
+        self.balance_summary = self._summary_card(self.summary, "GROUP SPENDING", "₹0.00", "#F0B35A")
+
         self.tabs = ttk.Notebook(main)
         self.tabs.pack(fill="both", expand=True)
         self.expense_tab = ttk.Frame(self.tabs, padding=14)
@@ -85,6 +109,15 @@ class HisaabApp(tk.Frame):
         self._build_report_tab()
         self.status = ttk.Label(main, text="Ready", anchor="w")
         self.status.pack(fill="x", pady=(10, 0))
+
+    @staticmethod
+    def _summary_card(parent, title, value, accent):
+        card = tk.Frame(parent, bg=CARD, padx=16, pady=10, highlightthickness=1, highlightbackground="#2c3857")
+        card.pack(side="left", fill="x", expand=True, padx=(0, 10))
+        tk.Label(card, text=title, bg=CARD, fg=MUTED, font=("Segoe UI", 8, "bold")).pack(anchor="w")
+        output = tk.Label(card, text=value, bg=CARD, fg=accent, font=("Segoe UI", 17, "bold"))
+        output.pack(anchor="w", pady=(2, 0))
+        return output
 
     def logout(self):
         self.destroy()
@@ -281,6 +314,9 @@ class HisaabApp(tk.Frame):
             else:
                 self.settle_list.insert(tk.END, "Everyone is settled.")
             self.total_label.configure(text=f"Total spending: ₹{total_spending(group_id):.2f}")
+            self.member_summary.configure(text=str(len(members)))
+            self.expense_summary.configure(text=str(len(get_expenses(group_id))))
+            self.balance_summary.configure(text=f"₹{total_spending(group_id):.2f}")
             self._refresh_reports()
             self.status.configure(text=f"Loaded {len(members)} group members.")
         except Exception as exc:
