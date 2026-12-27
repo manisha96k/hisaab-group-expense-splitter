@@ -62,7 +62,7 @@ class HisaabApp(tk.Frame):
         style.configure("TNotebook.Tab", background=BG, foreground="#1F2937", padding=(16, 9), font=("Segoe UI", 9, "bold"))
         style.map("TNotebook.Tab", background=[("selected", BG), ("active", "#E5E7EB")], foreground=[("selected", "#1F2937"), ("active", "#1F2937")])
         style.configure("Treeview", background=CARD, fieldbackground=CARD, foreground=TEXT, rowheight=30, borderwidth=0)
-        style.configure("Treeview.Heading", background=SIDEBAR, foreground=TEXT, padding=8, font=("Segoe UI", 9, "bold"))
+        style.configure("Treeview.Heading", background=BG, foreground=TEXT, padding=8, font=("Segoe UI", 9, "bold"))
         style.map("Treeview", background=[("selected", PURPLE)], foreground=[("selected", TEXT)])
 
     def logout(self):
@@ -76,7 +76,7 @@ class HisaabApp(tk.Frame):
         header.pack(fill="x")
         title_row = tk.Frame(header, bg=SIDEBAR)
         title_row.pack(fill="x")
-        tk.Label(title_row, text="✦ HISAAB", bg=SIDEBAR, fg=TEXT, font=("Segoe UI", 22, "bold")).pack(side="left")
+        tk.Label(title_row, text="✦ HISAAB", bg=SIDEBAR, fg="#FFFFFF", font=("Segoe UI", 22, "bold")).pack(side="left")
         tk.Label(title_row, text=f"Welcome, {self.user['username']}", bg=SIDEBAR, fg=MUTED, font=("Segoe UI", 10)).pack(side="right", padx=12)
         ttk.Button(title_row, text="Logout", command=self.logout).pack(side="right")
         tk.Label(header, text="GROUP EXPENSE DASHBOARD", bg=SIDEBAR, fg=MUTED, font=("Segoe UI", 9, "bold")).pack(anchor="w")
