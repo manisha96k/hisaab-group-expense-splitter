@@ -37,8 +37,8 @@ class HisaabApp(tk.Frame):
         self.master = master
         self.user = user
         master.title("HISAAB | Dashboard")
-        master.geometry("1100x720")
-        master.minsize(900, 600)
+        master.geometry("950x650")
+        master.minsize(850, 580)
         master.configure(bg=BG)
         self._setup_theme()
         self.pack(fill="both", expand=True)
@@ -168,7 +168,7 @@ class HisaabApp(tk.Frame):
 
     def _build_balance_tab(self):
         columns = ("name", "paid", "share", "balance")
-        self.balance_tree = ttk.Treeview(self.balance_tab, columns=columns, show="headings", height=10)
+        self.balance_tree = ttk.Treeview(self.balance_tab, columns=columns, show="headings", height=7)
         labels = {"name": "Member", "paid": "Paid ₹", "share": "Share ₹", "balance": "Balance ₹ (+ receive / - owe)"}
         for col in columns:
             self.balance_tree.heading(col, text=labels[col])
@@ -176,9 +176,21 @@ class HisaabApp(tk.Frame):
         self.balance_tree.pack(fill="both", expand=True)
         settle_frame = ttk.LabelFrame(self.balance_tab, text="Suggested settle-up payments", padding=8)
         settle_frame.pack(fill="x", pady=(14, 0))
-        self.settle_list = tk.Listbox(settle_frame, height=6, font=("Segoe UI", 10))
+        self.settle_list = tk.Listbox(settle_frame, height=4, font=("Segoe UI", 10))
         self.settle_list.pack(fill="x")
-        ttk.Button(settle_frame, text="Record selected payment", command=self._record_selected_payment).pack(anchor="e", pady=(8, 0))
+        tk.Button(
+            settle_frame,
+            text="Record Selected Payment",
+            command=self._record_selected_payment,
+            bg="#E5E7EB",
+            fg="#1F2937",
+            activebackground="#D1D5DB",
+            activeforeground="#1F2937",
+            relief="raised",
+            padx=12,
+            pady=5,
+            font=("Segoe UI", 9, "bold"),
+        ).pack(anchor="e", pady=(8, 0))
         self.current_settlements = []
 
     def _build_report_tab(self):
