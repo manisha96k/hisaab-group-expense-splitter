@@ -107,7 +107,7 @@ class HisaabApp(tk.Frame):
         self.tabs.add(self.expense_tab, text="Expenses")
         self.tabs.add(self.balance_tab, text="Balances & Settle-up")
         self.tabs.add(self.report_tab, text="Reports")
-        self.tabs.select(self.balance_tab)
+        self.tabs.select(self.expense_tab)
         self._build_expense_tab()
         self._build_balance_tab()
         self._build_report_tab()
